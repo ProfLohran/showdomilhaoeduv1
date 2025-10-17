@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Desafio das Rubricas — Show do Milhão (HackaCoins)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --rosa:#e83368; --verde:#85be4c; --amarelo:#f7a833; --azul:#3192d0; --cinza:#333332;
+      --bg:#f7f9fc; --card:#fff; --shadow:0 12px 28px rgba(0,0,0,.12); --radius:18px; --rsm:12px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background:linear-gradient(180deg,#fff 0%,#f6f8fb 60%,#f9fafb 100%);
+      color:var(--cinza); font-family:"Lexend",system-ui,Segoe UI,Roboto,Arial,sans-serif;
+    }
+    a{color:var(--azul); text-decoration:none}
+    header{position:sticky;top:0;background:rgba(255,255,255,.75);backdrop-filter:blur(8px) saturate(120%);border-bottom:1px solid rgba(0,0,0,.06);z-index:10}
+    .wrap{max-width:1100px;margin:0 auto;padding:16px}
+    .topbar{display:flex;gap:12px;align-items:center;justify-content:space-between}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:44px;height:44px;border-radius:50%;background:conic-gradient(from 180deg,var(--rosa),var(--amarelo),var(--azul),var(--verde),var(--rosa));box-shadow:0 0 0 3px #fff,0 8px 20px rgba(0,0,0,.12)}
+    .brand h1{font-size:1.15rem;margin:0;font-weight:800}
+    .brand h1 b{color:var(--rosa)}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .btn{
+      border:0;border-radius:999px;padding:12px 18px;font-weight:800;letter-spacing:.2px;color:#fff;background:var(--rosa);
+      box-shadow:var(--shadow); cursor:pointer; display:inline-flex; gap:8px; align-items:center; transition:.25s ease transform, .25s ease opacity, .25s ease background;
+    }
+    .btn:hover{transform:translateY(-1px)}
+    .btn.secondary{background:var(--azul)}
+    .btn.ghost{background:#fff;color:var(--cinza);border:1px solid rgba(0,0,0,.12);box-shadow:none}
+    .pill{font-size:.85rem;padding:8px 12px;border-radius:999px;background:#fff;border:1px solid rgba(0,0,0,.08)}
+    .muter{display:inline-flex;gap:8px;align-items:center}
+    .muter input{appearance:none;width:46px;height:26px;background:#ddd;border-radius:999px;position:relative;cursor:pointer;outline:none;transition:.2s}
+    .muter input:checked{background:var(--verde)}
+    .muter input::after{content:"";position:absolute;top:4px;left:4px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s}
+    .muter input:checked::after{left:24px}
+
+    main{padding:16px 0 60px}
+    .grid{display:grid;gap:16px}
+    .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+    .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:18px}
+    @media (max-width:900px){.hero{grid-template-columns:1fr}}
+    .stage{display:none;animation:fade .3s ease}
+    .stage.active{display:block}
+    @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+    /* GAME AREA */
+    .gamewrap{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+    @media (max-width:980px){.gamewrap{grid-template-columns:1fr}}
+    .question h3{margin:.4rem 0}
+    .criterion{display:inline-flex;gap:10px;align-items:center;color:var(--azul);font-weight:700}
+    .criterion svg{width:20px;height:20px}
+    .options{display:grid;gap:10px}
+    .option{
+      padding:14px;border-radius:var(--rsm);text-align:left;background:#fff;border:1px solid rgba(0,0,0,.08);cursor:pointer;transition:.2s transform, .2s border, .2s background;
+    }
+    .option:hover{transform:translateY(-1px)}
+    .option.correct{border-color:rgba(133,190,76,.95);background:linear-gradient(0deg,rgba(133,190,76,.12),rgba(133,190,76,.12)),#fff}
+    .option.wrong{border-color:rgba(232,51,104,.95);background:linear-gradient(0deg,rgba(232,51,104,.10),rgba(232,51,104,.10)),#fff}
+    .feedback{margin-top:10px;border-left:4px solid var(--azul);background:#f3f8fc;border-radius:10px;padding:10px 12px;display:none}
+    .progress{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+    .bar{flex:1;height:10px;background:#eef1f4;border-radius:999px;overflow:hidden}
+    .fill{height:100%;width:0;background:linear-gradient(90deg,var(--rosa),var(--amarelo),var(--azul),var(--verde));transition:width .35s ease}
+    .ladder .step{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-radius:10px;border:1px solid rgba(0,0,0,.06);margin:6px 0;background:#fff}
+    .ladder .active{background:linear-gradient(0,var(--azul),var(--azul)) left/3px 100% no-repeat,#fff;border-color:rgba(49,146,208,.35)}
+    .ladder .top{font-weight:800;color:var(--verde)}
+    .mini{font-size:.92rem;color:#555}
+    .stars{display:flex;gap:6px}
+    .stars svg{width:18px;height:18px;opacity:.35}
+    .stars .on{opacity:1}
+    .powers{display:grid;gap:8px}
+    .power-btn{display:flex;justify-content:space-between;align-items:center}
+    .power-btn .count{font-weight:800}
+    .power-btn[disabled]{opacity:.5;cursor:not-allowed}
+    .footer{opacity:.7;font-size:.9rem}
+    .center{text-align:center}
+
+    /* === MODAL TOP 10 === */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);z-index:50}
+    .modal.active{display:flex}
+    .modal-card{background:#fff;max-width:760px;width:95%;border-radius:18px;box-shadow:var(--shadow);padding:18px}
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <h1><b>Desafio</b> das Rubricas — Show do Milhão</h1>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btnPlayTop">Jogar</button>
+      <button class="btn ghost" id="btnTop10">🏆 Top 10</button>
+      <a class="btn secondary" href="https://docs.google.com/spreadsheets/d/e/2PACX-1vSWvdHFjux-RBV1we_apMnFBadmHHxQXWiS_K27WuuXPy_eCnjJ8-fV14inkNxfPTjGbZHFx69ktxsk/pubhtml" target="_blank" rel="noopener">Ver Rubricas</a>
+      <label class="muter pill" title="Ativar/desativar som">
+        <span>Som</span><input id="muteToggle" type="checkbox">
+      </label>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- HOME -->
+  <section id="home" class="stage active">
+    <div class="card hero">
+      <div>
+        <p class="pill" style="display:inline-block"><b>Objetivo:</b> aprender <u>como você será avaliado</u> no Hackathon e ganhar até <b>1.000.000 HackaCoins</b>!</p>
+        <h2>Bem-vindo(a) ao <span style="color:var(--rosa);font-weight:800">Desafio das Rubricas</span>! 🏆</h2>
+        <p>Formato <b>Show do Milhão</b>: são 15 perguntas. Acertou ➜ sobe a escada; errou ➜ <b>volta ao início</b>. Cada pergunta explica o critério das rubricas (Design Thinking, Pitch, Protótipo Digital e Físico).</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+          <button class="btn" id="btnPlayHome">🎮 Jogar agora</button>
+          <a class="btn secondary" href="https://docs.google.com/spreadsheets/d/e/2PACX-1vSWvdHFjux-RBV1we_apMnFBadmHHxQXWiS_K27WuuXPy_eCnjJ8-fV14inkNxfPTjGbZHFx69ktxsk/pubhtml" target="_blank" rel="noopener">📄 Ver Rubricas</a>
+          <span class="pill mini" id="resumeHint" style="display:none">Progresso salvo encontrado — continuar?</span>
+        </div>
+        <p class="mini" style="margin-top:8px">Dica: use os <b>Poderes</b> com estratégia! 😉</p>
+      </div>
+      <div class="card">
+        <h3 style="margin:.2rem 0 .4rem">Regras & Prêmios</h3>
+        <ol class="mini" style="margin:0;line-height:1.6;padding-left:18px">
+          <li>Responda 15 questões para ganhar <b>1.000.000 HackaCoins</b>.</li>
+          <li>Poderes (por partida): <b>Pular x2</b>, <b>50/50 x2</b>, <b>Especialista x1</b>.</li>
+          <li>Errou uma ➜ reinicia; os poderes são recarregados no novo jogo.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="stage">
+    <div class="gamewrap">
+      <!-- LEFT: Question -->
+      <div class="card">
+        <div class="progress">
+          <div class="bar"><div id="progressFill" class="fill"></div></div>
+          <div id="progressText" class="mini">Nível 1/15</div>
+          <div id="stars" class="stars" aria-hidden="true"></div>
+        </div>
+
+        <!-- TIMER -->
+        <div class="mini" style="display:flex;align-items:center;gap:10px;margin:6px 0">
+          <span id="timerText" class="pill">⏱️ 01:00</span>
+          <div class="bar" style="flex:1;height:8px"><div id="timerFill" class="fill" style="height:100%;width:100%"></div></div>
+        </div>
+
+        <div class="criterion" id="criterionHeader">
+          <svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 17.27 18.18 21l-1.64-7L22 9.24l-7.19-.62L12 2 9.19 8.62 2 9.24l5.46 4.76L5.82 21z"/></svg>
+          <span><b>Critério:</b> …</span>
+        </div>
+        <p id="criterionDesc" class="mini"></p>
+        <h3 id="questionText"></h3>
+        <div id="options" class="options"></div>
+        <div id="feedback" class="feedback"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+          <button class="btn" id="btnNext" disabled>Próxima ➜</button>
+          <button class="btn ghost" id="btnRestart">Reiniciar</button>
+        </div>
+      </div>
+
+      <!-- RIGHT: Ladder / Prize / Powers -->
+      <aside class="card">
+        <h3 style="margin:.2rem 0">Escada de Prêmios</h3>
+        <div id="ladder" class="ladder"></div>
+        <hr style="border:none;border-top:1px solid rgba(0,0,0,.08);margin:12px 0">
+        <div class="mini"><b>Saldo:</b> <span id="coinBox">0</span> HackaCoins</div>
+        <div class="mini" id="bestText" style="margin-top:6px;opacity:.8"></div>
+        <hr style="border:none;border-top:1px solid rgba(0,0,0,.08);margin:12px 0">
+        <h3 style="margin:.2rem 0">Poderes</h3>
+        <div class="powers">
+          <button class="btn power-btn" id="powerSkip"><span>⏭️ Pular</span> <span class="count" id="countSkip">x2</span></button>
+          <button class="btn secondary power-btn" id="power5050"><span>🌓 50/50</span> <span class="count" id="count5050">x2</span></button>
+          <button class="btn ghost power-btn" id="powerExpert"><span>🧠 Especialista</span> <span class="count" id="countExpert">x1</span></button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- FINAL -->
+  <section id="final" class="stage">
+    <div class="card center">
+      <h2>Final 🎉</h2>
+      <p id="finalTitle" style="font-size:1.15rem"></p>
+      <div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin:10px 0">
+        <div class="card" style="min-width:240px">
+          <div class="mini">HackaCoins</div>
+          <div id="finalCoins" style="font-size:2.2rem;font-weight:800;color:var(--azul)">0</div>
+        </div>
+        <div class="card" style="min-width:240px">
+          <div class="mini">Estrelas</div>
+          <div id="finalStars" style="font-size:2rem">★ ★ ★</div>
+        </div>
+      </div>
+      <p id="finalMsg"><b>Parabéns</b>, você agora entende como será avaliado no Hackathon! Continue desenvolvendo suas ideias e boas práticas! 🚀</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px">
+        <button class="btn" id="btnReplay">Jogar novamente</button>
+        <a class="btn secondary" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/e/2PACX-1vSWvdHFjux-RBV1we_apMnFBadmHHxQXWiS_K27WuuXPy_eCnjJ8-fV14inkNxfPTjGbZHFx69ktxsk/pubhtml">Ver Rubricas</a>
+      </div>
+
+      <!-- SALA DOS HERÓIS -->
+      <div id="heroArea" class="card" style="max-width:820px;margin:14px auto;display:none">
+        <h3>🏅 Sala dos Heróis</h3>
+        <p class="mini">Conquistou <b>1.000.000 HackaCoins</b>? Registre-se e entre no ranking pelo menor tempo.</p>
+
+        <form id="heroForm" style="display:grid;gap:10px;margin:10px 0">
+          <div style="display:grid;gap:10px;grid-template-columns:2fr 1fr 1fr">
+            <input id="fName"  required placeholder="Nome completo"/>
+            <input id="fSchool" required placeholder="Escola"/>
+            <input id="fGrade" required placeholder="Série / Ano"/>
+          </div>
+          <div class="mini">⏱️ Tempo total: <b id="totalTimePretty">00:00</b></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn" type="submit">Enviar para a Sala dos Heróis</button>
+            <button class="btn ghost" id="btnReloadLb" type="button">Atualizar Ranking</button>
+          </div>
+          <div id="heroStatus" class="mini" style="opacity:.85"></div>
+        </form>
+
+        <h4 style="margin:10px 0 4px">🏆 Ranking (Top 10)</h4>
+        <ol id="leaderboard" class="mini" style="line-height:1.8"></ol>
+      </div>
+    </div>
+  </section>
+
+  <p class="footer">Feito com 💙 para o Hackathon Educacional. Fonte: Lexend • Paleta: Rosa #e83368, Verde #85be4c, Amarelo #f7a833, Azul #3192d0, Cinza #333332.</p>
+</main>
+
+<!-- MODAL TOP 10 -->
+<div id="top10Modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="top10Title">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <h3 id="top10Title" style="margin:.2rem 0">🏅 Sala dos Heróis — Top 10</h3>
+      <div style="display:flex;gap:8px">
+        <button class="btn ghost" id="btnRefreshTop10" type="button">Atualizar</button>
+        <button class="btn" id="btnCloseTop10" type="button">Fechar</button>
+      </div>
+    </div>
+    <p class="mini" id="top10Status">Carregando…</p>
+    <ol id="leaderboardModal" class="mini" style="line-height:1.8;margin-top:6px"></ol>
+  </div>
+</div>
+
+<script type="module">
+  import { QBANK } from './questions.js';
+
+  /** === API CONFIG (seu Apps Script) === */
+  const API_URL = 'https://script.google.com/macros/s/AKfycbx4TZvj5e6PYrmtrM9y934RWEH67oWVZrtM7kvm_uTYdoWtbFKq7cFOPKriKAUdUm_1/exec';
+  const USE_POST = false; // GET evita preflight/CORS
+
+  const STORAGE_KEY = 'hacka_show_milhao_timer_v1';
+  const PRIZES = [1000000,500000,250000,125000,64000,32000,16000,8000,4000,2000,1000,500,300,200,100];
+  const LEVELS = 15;
+  const POWERS_LIMIT = { skip:2, fifty:2, expert:1 };
+  const QUESTION_TIME_MS = 60_000; // 1 minuto
+
+  const $=(s,r=document)=>r.querySelector(s);
+  const elHome=$('#home'), elGame=$('#game'), elFinal=$('#final');
+  const btnPlayHome=$('#btnPlayHome'), btnPlayTop=$('#btnPlayTop'), resumeHint=$('#resumeHint'), muteToggle=$('#muteToggle');
+
+  const progressFill=$('#progressFill'), progressText=$('#progressText'), starsEl=$('#stars');
+  const timerText=$('#timerText'), timerFill=$('#timerFill');
+
+  const criterionHeader=$('#criterionHeader span'), criterionDesc=$('#criterionDesc'), questionText=$('#questionText'), optionsEl=$('#options'), feedbackEl=$('#feedback');
+  const btnNext=$('#btnNext'), btnRestart=$('#btnRestart');
+
+  const ladderEl=$('#ladder'), coinBox=$('#coinBox'), bestText=$('#bestText');
+  const powerSkip=$('#powerSkip'), power5050=$('#power5050'), powerExpert=$('#powerExpert');
+  const countSkip=$('#countSkip'), count5050=$('#count5050'), countExpert=$('#countExpert');
+
+  const finalTitle=$('#finalTitle'), finalCoins=$('#finalCoins'), finalStars=$('#finalStars'), btnReplay=$('#btnReplay');
+
+  const heroArea=$('#heroArea'), heroForm=$('#heroForm'), heroStatus=$('#heroStatus'), leaderboardEl=$('#leaderboard');
+  const fName=$('#fName'), fSchool=$('#fSchool'), fGrade=$('#fGrade'), totalTimePretty=$('#totalTimePretty');
+
+  // Modal Top 10
+  const btnTop10 = $('#btnTop10');
+  const top10Modal = $('#top10Modal');
+  const btnCloseTop10 = $('#btnCloseTop10');
+  const btnRefreshTop10 = $('#btnRefreshTop10');
+  const leaderboardModal = $('#leaderboardModal');
+  const top10Status = $('#top10Status');
+
+  const state={
+    muted:false, level:1, coins:0, bestLevel:1, bestCoins:0,
+    currentQuestion:null, run:[], answered:false, finished:false,
+    powers:{...POWERS_LIMIT}, fiftyApplied:false,
+    timerLeft: QUESTION_TIME_MS, timerTick: null, startedAt: 0, totalMs:0,
+    runId: '',
+    displayOrder: [], correctPos: -1
+  };
+
+  let audioCtx=null;
+  function playTone(freq=440,type='sine',duration=.12,gain=.06){
+    if(state.muted) return;
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    const osc=audioCtx.createOscillator(), g=audioCtx.createGain();
+    osc.type=type; osc.frequency.value=freq; g.gain.value=gain; osc.connect(g); g.connect(audioCtx.destination); osc.start();
+    setTimeout(()=>{g.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+.08);},duration*600);
+    setTimeout(()=>osc.stop(),duration*1000);
+  }
+  const sClick=()=>playTone(600,'sine',.06,.035);
+  const sRight=()=>playTone(880,'triangle',.15,.08);
+  const sWrong=()=>playTone(220,'sawtooth',.18,.06);
+
+  function saveProgress(){localStorage.setItem(STORAGE_KEY,JSON.stringify({
+    muted:state.muted,level:state.level,coins:state.coins,bestLevel:state.bestLevel,bestCoins:state.bestCoins,
+    run:state.run,finished:state.finished,powers:state.powers,totalMs:state.totalMs,runId:state.runId
+  }));}
+  function loadProgress(){try{const raw=localStorage.getItem(STORAGE_KEY);return raw?JSON.parse(raw):null;}catch(e){return null}}
+  function clearProgress(){localStorage.removeItem(STORAGE_KEY);}
+
+  function showStage(el){[elHome,elGame,elFinal].forEach(s=>s.classList.remove('active'));el.classList.add('active');window.scrollTo({top:0,behavior:'smooth'});}
+  function setupStars(){starsEl.innerHTML='';for(let i=0;i<3;i++){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.innerHTML='<path fill="currentColor" d="M12 17.27 18.18 21l-1.64-7L22 9.24l-7.19-.62L12 2 9.19 8.62 2 9.24l5.46 4.76L5.82 21z"/>';starsEl.appendChild(svg);}}
+  function updateStars(){const p=(state.level-1)/LEVELS;const on=p>=.99?3:p>=.66?2:p>=.33?1:0;[...starsEl.children].forEach((s,i)=>s.classList.toggle('on',i<on));}
+  function buildLadder(){ladderEl.innerHTML='';for(let i=0;i<LEVELS;i++){const lvl=LEVELS-i;const prize=PRIZES[i].toLocaleString('pt-BR');const div=document.createElement('div');div.className='step'+(lvl===state.level?' active':'')+(i===0?' top':'');div.innerHTML=`<b>${String(lvl).padStart(2,'0')}</b> <span>${prize} 💰</span>`;ladderEl.appendChild(div);}}
+  function updateLadderActive(){[...ladderEl.children].forEach((step,idx)=>{const lvl=LEVELS-idx;step.classList.toggle('active',lvl===state.level);});}
+  function updateProgress(){
+    const pct=Math.round(((state.level-1)/LEVELS)*100);
+    progressFill.style.width=pct+'%'; progressText.textContent=`Nível ${state.level}/${LEVELS}`;
+    coinBox.textContent=state.coins.toLocaleString('pt-BR');
+    bestText.textContent=`Seu melhor: nível ${state.bestLevel}/${LEVELS} — ${state.bestCoins.toLocaleString('pt-BR')} HackaCoins`;
+    countSkip.textContent='x'+state.powers.skip; count5050.textContent='x'+state.powers.fifty; countExpert.textContent='x'+state.powers.expert;
+    powerSkip.disabled=state.powers.skip<=0||state.answered;
+    power5050.disabled=state.powers.fifty<=0||state.fiftyApplied||state.answered;
+    powerExpert.disabled=state.powers.expert<=0||state.answered;
+    updateStars(); updateLadderActive();
+  }
+
+  /* ====== TIMER ====== */
+  function mmss(ms){const s=Math.ceil(ms/1000);const m=Math.floor(s/60);const ss=String(s%60).padStart(2,'0');return `${String(m).padStart(2,'0')}:${ss}`;}
+  function startTimer(){
+    stopTimer();
+    state.timerLeft = QUESTION_TIME_MS;
+    state.startedAt = Date.now();
+    updateTimerUI();
+    state.timerTick = setInterval(()=>{
+      const elapsed = Date.now() - state.startedAt;
+      state.timerLeft = Math.max(0, QUESTION_TIME_MS - elapsed);
+      updateTimerUI();
+      if(state.timerLeft<=0){ stopTimer(); onTimeout(); }
+    }, 100);
+  }
+  function stopTimer(){ if(state.timerTick){ clearInterval(state.timerTick); state.timerTick=null; } }
+  function updateTimerUI(){
+    if(timerText) timerText.textContent = `⏱️ ${mmss(state.timerLeft)}`;
+    if(timerFill) timerFill.style.width = (100 * (state.timerLeft/QUESTION_TIME_MS))+'%';
+  }
+  function consumeTimeForThisQuestion(){
+    const spent = Math.min(QUESTION_TIME_MS, QUESTION_TIME_MS - state.timerLeft);
+    state.totalMs += Math.max(0, spent);
+  }
+
+  /* ====== SELEÇÃO DE QUESTÕES ====== */
+  function sample(arr,n){const pool=[...arr],pick=[];while(pick.length<n&&pool.length){pick.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);}return pick;}
+  function pickRun(){
+    const easy=QBANK.filter(q=>q.difficulty==='easy');
+    const med =QBANK.filter(q=>q.difficulty==='med');
+    const hard=QBANK.filter(q=>q.difficulty==='hard');
+    let sel=[...sample(easy,5),...sample(med,5),...sample(hard,5)];
+    if(sel.length<15){const rest=QBANK.filter(q=>!sel.includes(q));sel=[...sel,...sample(rest,15-sel.length)];}
+    return sel.sort(()=>Math.random()-.5);
+  }
+
+  /* ====== RENDER (com embaralhamento) ====== */
+  function renderQuestion(){
+    const q=state.run[state.level-1];
+    state.currentQuestion=q; state.answered=false; state.fiftyApplied=false;
+
+    state.displayOrder = q.opts.map((_,i)=>i).sort(()=>Math.random()-.5);
+    state.correctPos   = state.displayOrder.indexOf(q.answer);
+
+    criterionHeader.textContent=`Critério: ${q.criterio}`; 
+    criterionDesc.textContent=q.desc; 
+    questionText.textContent=q.q;
+
+    feedbackEl.style.display='none'; feedbackEl.textContent=''; btnNext.disabled=true;
+    optionsEl.innerHTML='';
+
+    state.displayOrder.forEach((origIndex,pos)=>{
+      const text=q.opts[origIndex];
+      const b=document.createElement('button');
+      b.className='option';
+      b.innerHTML=`<strong>${String.fromCharCode(65+pos)})</strong> ${text}`;
+      b.dataset.pos=String(pos);
+
+      b.addEventListener('click',()=>{
+        if(state.answered) return; 
+        state.answered=true; 
+        stopTimer(); 
+        consumeTimeForThisQuestion();
+
+        const posClicked = Number(b.dataset.pos);
+        const isCorrect = (posClicked===state.correctPos);
+
+        [...optionsEl.children].forEach((bb,j)=>{
+          bb.disabled=true; 
+          if(j===state.correctPos) bb.classList.add('correct');
+          if(j===posClicked && !isCorrect) bb.classList.add('wrong');
+        });
+
+        const origSel = state.displayOrder[posClicked];
+        const fb=(q.feedback && q.feedback[origSel])?q.feedback[origSel]:(q.explain||'Confira a rubrica deste critério.');
+        feedbackEl.style.display='block';
+        feedbackEl.textContent=fb;
+
+        if(isCorrect){
+          sRight(); btnNext.disabled=false;
+          const idxFromTop=LEVELS-state.level; 
+          const prize=Math.round(PRIZES[idxFromTop]/15); 
+          state.coins+=prize;
+        }else{
+          sWrong(); btnNext.disabled=true;
+          if(state.level>state.bestLevel) state.bestLevel=state.level-1;
+          if(state.coins>state.bestCoins) state.bestCoins=state.coins;
+          setTimeout(()=>gameOver(false),1200);
+        }
+        updateProgress(); saveProgress();
+      });
+
+      optionsEl.appendChild(b);
+    });
+
+    updateProgress();
+    startTimer();
+  }
+
+  function onTimeout(){
+    if(state.answered) return;
+    state.answered = true;
+    consumeTimeForThisQuestion();
+    [...optionsEl.children].forEach(bb=>bb.disabled=true);
+    feedbackEl.style.display='block';
+    feedbackEl.textContent = '⏱️ Tempo esgotado! Você volta ao início. Dica: use Pular ou 50/50 quando estiver em dúvida.';
+    sWrong();
+    if(state.level>state.bestLevel) state.bestLevel=state.level-1;
+    if(state.coins>state.bestCoins) state.bestCoins=state.coins;
+    updateProgress(); saveProgress();
+    setTimeout(()=>gameOver(false),900);
+  }
+
+  /* ====== PODERES ====== */
+  function useSkip(){ 
+    if(state.powers.skip<=0||state.answered) return; 
+    state.powers.skip--; sClick(); 
+    stopTimer(); consumeTimeForThisQuestion();
+    if(state.level<LEVELS){state.level++; renderQuestion(); saveProgress();} else {gameOver(false);} 
+  }
+
+  function use5050(){
+    if(state.powers.fifty<=0||state.fiftyApplied||state.answered) return;
+    state.powers.fifty--; state.fiftyApplied=true; sClick();
+    const allDisp=[...Array(optionsEl.children.length).keys()];
+    const wrongDisp=allDisp.filter(i=>i!==state.correctPos);
+    const toHide=wrongDisp.sort(()=>Math.random()-.5).slice(0,2);
+    [...optionsEl.children].forEach((btn,i)=>{ if(toHide.includes(i)){btn.disabled=true; btn.style.opacity=.35;} });
+    feedbackEl.style.display='block'; feedbackEl.textContent='50/50 aplicado: duas alternativas foram eliminadas.';
+    updateProgress(); saveProgress();
+  }
+
+  function useExpert(){
+    if(state.powers.expert<=0||state.answered) return;
+    state.powers.expert--; sClick();
+    const q=state.currentQuestion; 
+    const hint=q.hint || `Pense no que a rubrica valoriza aqui: ${q.desc}`;
+    feedbackEl.style.display='block'; feedbackEl.textContent=`Dica do Especialista: ${hint}`;
+    updateProgress(); saveProgress();
+  }
+
+  /* ====== FLUXO ====== */
+  function startGame(resume=false){
+    stopTimer();
+    if(!resume){
+      state.level=1; state.coins=0; state.finished=false; state.run=pickRun();
+      state.powers={...POWERS_LIMIT}; state.totalMs=0; state.runId = 'run_'+Math.random().toString(36).slice(2,10);
+    }
+    setupStars(); buildLadder(); updateProgress(); showStage(elGame); renderQuestion(); saveProgress();
+  }
+  function nextLevel(){ stopTimer();
+    if(state.level<LEVELS){ state.level++; renderQuestion(); saveProgress(); }
+    else{ state.coins=PRIZES[0]; if(state.bestLevel<LEVELS) state.bestLevel=LEVELS; if(state.bestCoins<state.coins) state.bestCoins=state.coins; gameOver(true); }
+  }
+  function gameOver(won){
+    stopTimer();
+    state.finished=true; saveProgress();
+    finalCoins.textContent=state.coins.toLocaleString('pt-BR');
+    const stars=state.level===LEVELS?'★ ★ ★':(state.level>10?'★ ★ ☆':state.level>5?'★ ☆ ☆':'☆ ☆ ☆');
+    finalStars.textContent=stars;
+    finalTitle.textContent=won?'🏆 Você venceu o Desafio das Rubricas!':'Fim de jogo! Continue treinando e tente outra vez.';
+    showStage(elFinal);
+
+    const pretty = mmss(state.totalMs);
+    if(totalTimePretty) totalTimePretty.textContent = pretty;
+    if (heroArea) {
+      heroArea.style.display = (won && state.coins===1000000) ? 'block' : 'none';
+      if (heroArea.style.display==='block') { loadLeaderboard(); }
+    }
+  }
+  function resetAll(){ stopTimer(); clearProgress(); state.muted=false; state.level=1; state.coins=0; state.bestLevel=1; state.bestCoins=0; state.run=[]; state.finished=false; state.powers={...POWERS_LIMIT}; state.totalMs=0; state.runId=''; showStage(elHome); }
+
+  /* ====== EVENTS ====== */
+  $('#btnPlayHome')?.addEventListener('click',()=>{sClick();startGame(false);});
+  btnPlayTop ?.addEventListener('click',()=>{sClick();startGame(false);});
+  btnNext    ?.addEventListener('click',()=>{sClick();nextLevel();});
+  btnRestart ?.addEventListener('click',()=>{sClick();resetAll();});
+  btnReplay  ?.addEventListener('click',()=>{sClick();startGame(false);});
+
+  powerSkip  ?.addEventListener('click',useSkip);
+  power5050  ?.addEventListener('click',use5050);
+  powerExpert?.addEventListener('click',useExpert);
+
+  muteToggle?.addEventListener('change',()=>{state.muted=muteToggle.checked;saveProgress();sClick();});
+
+  /* ====== HERO FORM + LEADERBOARD ====== */
+  async function postJSON(url, payload){
+    if (USE_POST){
+      const res = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+      return await res.json();
+    } else {
+      const p = new URLSearchParams({ action:'register', name:payload.name, school:payload.school, grade:payload.grade, time_ms:String(payload.time_ms), score:String(payload.score), run_id:payload.run_id });
+      const res = await fetch(url + '?' + p.toString());
+      return await res.json();
+    }
+  }
+  async function getLeaderboard(top=10){
+    const res = await fetch(`${API_URL}?action=leaderboard&top=${top}`);
+    return await res.json();
+  }
+
+  function minutesOnly(ms){
+    const m = Math.floor(Number(ms)/60000);
+    return `${m} min`;
+  }
+
+  heroForm?.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const name = fName.value.trim(), school = fSchool.value.trim(), grade = fGrade.value.trim();
+    if(!name || !school || !grade) { heroStatus.textContent='Preencha todos os campos.'; return; }
+    heroStatus.textContent='Enviando...';
+    try{
+      const out = await postJSON(API_URL, { name, school, grade, time_ms: state.totalMs, score: state.coins, run_id: state.runId });
+      if(out.ok){
+        heroStatus.textContent = '✅ Registro enviado! Boa!';
+        await loadLeaderboard();
+      }else{
+        heroStatus.textContent = '❌ Erro: ' + (out.error || 'falha ao enviar');
+      }
+    }catch(err){
+      heroStatus.textContent = '❌ Falha de rede: ' + String(err);
+    }
+  });
+
+  async function loadLeaderboard(){
+    leaderboardEl.innerHTML = 'Carregando...';
+    try{
+      const data = await getLeaderboard(10);
+      if(!data.ok){ leaderboardEl.innerHTML = '<li>Erro ao carregar ranking.</li>'; return; }
+      if(!data.items.length){ leaderboardEl.innerHTML = '<li>Ainda sem heróis. Seja o(a) primeiro(a)! 🚀</li>'; return; }
+      leaderboardEl.innerHTML = '';
+      data.items.forEach((it,i)=>{
+        const li = document.createElement('li');
+        li.textContent = `${String(i+1).padStart(2,'0')} — ${it.name} — ⏱️ ${minutesOnly(it.time_ms)}`;
+        leaderboardEl.appendChild(li);
+      });
+    }catch(err){
+      leaderboardEl.innerHTML = '<li>Falha ao carregar ranking.</li>';
+    }
+  }
+  $('#btnReloadLb')?.addEventListener('click', loadLeaderboard);
+
+  /* ====== MODAL TOP 10 ====== */
+  function openTop10(){
+    top10Modal.classList.add('active');
+    document.body.style.overflow='hidden';
+    loadTop10();
+  }
+  function closeTop10(){
+    top10Modal.classList.remove('active');
+    document.body.style.overflow='';
+  }
+  async function loadTop10(){
+    top10Status.textContent='Carregando...';
+    leaderboardModal.innerHTML='';
+    try{
+      const data = await getLeaderboard(10);
+      if(!data.ok){ top10Status.textContent='Erro ao carregar ranking.'; return; }
+      if(!data.items.length){ top10Status.textContent='Ainda sem heróis. Seja o(a) primeiro(a)! 🚀'; return; }
+      top10Status.textContent='';
+      data.items.forEach((it,i)=>{
+        const li = document.createElement('li');
+        li.textContent = `${String(i+1).padStart(2,'0')} — ${it.name} — ⏱️ ${minutesOnly(it.time_ms)}`;
+        leaderboardModal.appendChild(li);
+      });
+    }catch(err){
+      top10Status.textContent='Falha ao carregar ranking.';
+    }
+  }
+  btnTop10        ?.addEventListener('click', openTop10);
+  btnRefreshTop10 ?.addEventListener('click', loadTop10);
+  btnCloseTop10   ?.addEventListener('click', closeTop10);
+  top10Modal      ?.addEventListener('click', (e)=>{ if(e.target===top10Modal) closeTop10(); });
+  window.addEventListener('keydown', (e)=>{ if(e.key==='Escape') closeTop10(); });
+
+  /* ====== Resume ====== */
+  (function init(){
+    const saved=loadProgress();
+    if(saved){
+      Object.assign(state,{
+        muted:!!saved.muted, level:saved.level||1, coins:saved.coins||0, bestLevel:saved.bestLevel||1, bestCoins:saved.bestCoins||0,
+        run:Array.isArray(saved.run)&&saved.run.length===LEVELS?saved.run:pickRun(), finished:!!saved.finished, powers:saved.powers||{...POWERS_LIMIT},
+        totalMs:saved.totalMs||0, runId: saved.runId || ''
+      });
+      if(muteToggle) muteToggle.checked=state.muted;
+      if(!state.finished){ 
+        if(resumeHint){
+          resumeHint.style.display='inline-flex'; 
+          resumeHint.addEventListener('click',()=>{sClick();startGame(true);}); 
+        }
+      }
+    }
+  })();
+</script>
+</body>
+</html>
